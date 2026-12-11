@@ -1,8 +1,8 @@
 // IPAの緊急対策情報・注意喚起から自動取得（fetch_ipa_alerts.py）。手動で書き換えないこと。
-const SECURITY_ALERTS_UPDATED = "2026/12/10";
+const SECURITY_ALERTS_UPDATED = "2026/12/11";
 const SECURITY_ALERTS = [
   {
-    "date": "2026/12/10",
+    "date": "2026/12/11",
     "title": "更新：Microsoft 製品の脆弱性対策について(2026年12月)",
     "url": "https://www.ipa.go.jp/security/security-alert/2026/1209-ms.html",
     "who": "you",
