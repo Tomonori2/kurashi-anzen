@@ -1,6 +1,20 @@
 // IPAの緊急対策情報・注意喚起から自動取得（fetch_ipa_alerts.py）。手動で書き換えないこと。
-const SECURITY_ALERTS_UPDATED = "2026/12/18";
+const SECURITY_ALERTS_UPDATED = "2026/12/19";
 const SECURITY_ALERTS = [
+  {
+    "date": "2026/12/18",
+    "title": "Cisco Secure Firewall ASAおよびCisco Secure FTDの脆弱性対策について(CVE-2026-131524)",
+    "url": "https://www.ipa.go.jp/security/security-alert/2026/alert20261218_2.html",
+    "who": "company",
+    "todo": "会社やお店のシステム向けのお知らせです。あなたがやることはありません。ただ、このニュースに便乗して「対策のためパスワードの再設定を」などと誘うメールやSMSが増えます。リンクは押さないでください。"
+  },
+  {
+    "date": "2026/12/18",
+    "title": "PHPの脆弱性対策について（2026年12月）",
+    "url": "https://www.ipa.go.jp/security/security-alert/2026/alert20261218.html",
+    "who": "company",
+    "todo": "会社やお店のシステム向けのお知らせです。あなたがやることはありません。ただ、このニュースに便乗して「対策のためパスワードの再設定を」などと誘うメールやSMSが増えます。リンクは押さないでください。"
+  },
   {
     "date": "2026/12/17",
     "title": "【再度周知】IISとASP.NETに関連する脆弱性「NemesIIS」（CVE-2026-142748）に関する対応について",
@@ -56,19 +70,5 @@ const SECURITY_ALERTS = [
     "url": "https://www.ipa.go.jp/security/security-alert/2026/pre-alert20261119.html",
     "who": "company",
     "todo": "会社やお店のシステム向けのお知らせです。あなたがやることはありません。ただ、このニュースに便乗して「対策のためパスワードの再設定を」などと誘うメールやSMSが増えます。リンクは押さないでください。"
-  },
-  {
-    "date": "2026/11/19",
-    "title": "NGINXの複数の脆弱性対策について（CVE-2026-123007、CVE-2026-123633等）",
-    "url": "https://www.ipa.go.jp/security/security-alert/2026/alert20261119.html",
-    "who": "company",
-    "todo": "会社やお店のシステム向けのお知らせです。あなたがやることはありません。ただ、このニュースに便乗して「対策のためパスワードの再設定を」などと誘うメールやSMSが増えます。リンクは押さないでください。"
-  },
-  {
-    "date": "2026/11/18",
-    "title": "Oracle Java の脆弱性対策について(2026年11月)",
-    "url": "https://www.ipa.go.jp/security/security-alert/2026/1118-jre.html",
-    "who": "some",
-    "todo": "パソコンに Java を入れている人だけ、更新してください。心当たりがなければ、たいてい何もしなくてOKです。"
   }
 ];
