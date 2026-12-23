@@ -94,7 +94,7 @@ function 番号をしらべる(raw, lists){
 // 会社名と「本物の住所（ドメイン）」の対応。リンク先がこの住所でなければ、なりすましを疑う。
 var 本物 = [
   {名:'Amazon', 語:['amazon'], 住所:['amazon.co.jp','amazon.com','amazon.jp']},
-  {名:'楽天', 語:['rakuten'], 住所:['rakuten.co.jp','rakuten.com','rakuten-card.co.jp','rakuten-sec.co.jp','rakuten-bank.co.jp','rakuten.ne.jp']},
+  {名:'楽天', 語:['rakuten'], 住所:['rakuten.co.jp','rakuten.com','rakuten-card.co.jp','rakuten-sec.co.jp','rakuten-bank.co.jp','rakuten.ne.jp','fril.jp']},   // fril.jp＝楽天ラクマ（旧フリル）
   {名:'ヤマト運輸', 語:['kuroneko','yamato'], 住所:['kuronekoyamato.co.jp','yamato-hd.co.jp']},
   {名:'佐川急便', 語:['sagawa'], 住所:['sagawa-exp.co.jp']},
   {名:'日本郵便・ゆうちょ', 語:['japanpost','jppost','yubin','yucho','jp-bank'], 住所:['japanpost.jp']},
@@ -116,13 +116,19 @@ var 本物 = [
   {名:'国税庁・e-Tax', 語:['e-tax','etax','kokuzei'], 住所:['nta.go.jp']},
   {名:'マイナンバー', 語:['myna','mynumber'], 住所:['myna.go.jp','soumu.go.jp','digital.go.jp','kojinbango-card.go.jp']},
   {名:'Microsoft', 語:['microsoft','office365','outlook'], 住所:['microsoft.com','live.com','office.com','outlook.com']},
-  {名:'Google', 語:['google','gmail'], 住所:['google.com','google.co.jp','gmail.com','youtube.com']},
+  {名:'Google', 語:['google','gmail'], 住所:['google.com','google.co.jp','gmail.com','youtube.com','googleapis.com','gstatic.com','google-analytics.com','googletagmanager.com']},   // googleapis の中でも誰でも置ける場所は「置き場」で先に見る
   {名:'Netflix', 語:['netflix'], 住所:['netflix.com']},
   {名:'東京電力', 語:['tepco'], 住所:['tepco.co.jp']},
   {名:'イオン', 語:['aeon'], 住所:['aeon.co.jp','aeonbank.co.jp','aeon.com','aeon.info']},
   {名:'JCB', 語:['jcb'], 住所:['jcb.co.jp','jcb.jp']},
-  {名:'セゾンカード', 語:['saison'], 住所:['saisoncard.co.jp']}
+  {名:'セゾンカード', 語:['saison'], 住所:['saisoncard.co.jp']},
+  {名:'SOMPOダイレクト・損保ジャパン', 語:['sompo'], 住所:['sompo-direct.co.jp','sompo-japan.co.jp']}
 ];
+// 誰でもファイルを置ける場所（会社の名前が住所に入っていても、その会社のものとは限らない）
+var 置き場 = ['storage.googleapis.com','firebasestorage.googleapis.com','googleusercontent.com','amazonaws.com','blob.core.windows.net'];
+function 置き場か(host){
+  return 置き場.some(function(d){ return host===d || host.slice(-(d.length+1))==='.'+d; });
+}
 var 二段の末尾 = ['co.jp','ne.jp','or.jp','go.jp','ac.jp','ad.jp','ed.jp','gr.jp','lg.jp','com.cn','net.cn','org.cn','co.uk','org.uk','com.au','com.hk','com.tw','co.kr','com.br','co.in','com.sg','co.th','com.vn','com.ph'];
 var 短縮サービス = ['bit.ly','t.co','tinyurl.com','is.gd','x.gd','cutt.ly','rebrand.ly','shorturl.at','s.id','ow.ly','buff.ly','onl.sc','rb.gy','tiny.cc','lnkd.in','qr.paps.jp','00m.in','urx.nu','ux.nu','bit.do','v.gd','t.ly','goo.su','u.to'];
 var 多い末尾 = ['top','xyz','icu','cyou','cfd','sbs','click','shop','vip','club','work','live','buzz','cn','ru','tk','ml','ga','cf','gq','monster','rest','lol','quest','bond','cc','pw','ws','info','online','site','store','fun','life','today','link','asia','win','loan','men','mom','skin','beauty','hair','autos'];
@@ -153,7 +159,8 @@ function URLをしらべる(raw){
 
   // 会社の名前が入っているのに、本物の住所ではない
   var 戻し=すり替えを戻す(host), 名乗り=null, すり替え=false, 公式=false;
-  本物.forEach(function(b){
+  if(置き場か(host)) add(3,'誰でもファイルを置ける場所へのリンクです','行き先は「'+host+'」です。Google や Amazon などの貸し場所なので、住所に会社名があっても、その会社のページとは限りません。');
+  else 本物.forEach(function(b){
     b.語.forEach(function(k){
       var 生=host.indexOf(k)>=0, 化=戻し.indexOf(k)>=0;
       if(生||化){
@@ -324,5 +331,5 @@ function 対処を決める(判定, 理由, 種類, 中身){
   if(判定>=3 && (has(/認証コード|暗証番号/) || 種類.indexOf('リンク')>=0)) a.push('もう入力してしまったら：すぐにパスワードを変え、カード会社・銀行に連絡して止めてもらう。');
   return a;
 }
-  root.Ayashii = { しらべる: しらべる, 番号をしらべる: 番号をしらべる, URLをしらべる: URLをしらべる, 文章をしらべる: 文章をしらべる, 版: 'v1.1' };
+  root.Ayashii = { しらべる: しらべる, 番号をしらべる: 番号をしらべる, URLをしらべる: URLをしらべる, 文章をしらべる: 文章をしらべる, 版: 'v1.2' };
 })(typeof window !== 'undefined' ? window : globalThis);

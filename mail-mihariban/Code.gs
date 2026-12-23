@@ -1,5 +1,5 @@
 // =====================================================================
-//  メール見張り番 v1.0
+//  メール見張り番 v1.1
 //
 //  ・自分のGmailの受信箱を1時間ごとに見回り、詐欺っぽいメールを見つけたら知らせます。
 //  ・毎朝7時に「きのうから届いたメールのまとめ」を送ります（届くこと自体が、動いている証明）。
@@ -34,6 +34,17 @@ var 名乗りの言葉 = [
 ];
 var 無料のメール = ['gmail.com','yahoo.co.jp','yahoo.com','outlook.com','outlook.jp','hotmail.com','hotmail.co.jp','icloud.com','live.jp','aol.com','proton.me','protonmail.com','qq.com','163.com','126.com'];
 
+// メール配信会社の「押した数を数える住所」。住所が長いのは仕組みのためなので、長さでは疑わない。
+var 配信会社の住所 = ['awstrack.me','sendgrid.net','list-manage.com'];
+
+// 本物の会社がよく書く、パスワードの「案内の決まり文句」。暗証番号を聞いているわけではないので、調べる前に外す。
+//   例：「パスワードをお忘れの方は…」「パスワード再設定ができない場合は…」「パスワードの入力が不要」
+function 決まり文句を外す(text){
+  return String(text||'').replace(/[^。\n]*[。\n]?/g, function(文){
+    return (/パスワード/.test(文) && /(お忘れ|忘れた方|できない場合|できない方|再発行が可能|入力が不要|入力不要)/.test(文)) ? '' : 文;
+  });
+}
+
 function 送り主を分ける(from){
   var s = String(from||''), m = s.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
   var 名前 = m ? m[1].trim() : '', アドレス = (m ? m[2] : s).trim().toLowerCase();
@@ -45,8 +56,16 @@ function リンクを集める(plain, html){
   var 集めた = [], m;
   var re1 = /https?:\/\/[^\s<>"'「」『』（）)]+/gi;
   while((m = re1.exec(String(plain||'')))) 集めた.push(m[0]);
-  var re2 = /href\s*=\s*["']\s*(https?:\/\/[^"'\s]+)/gi;   // 文字の裏に隠れている本当のリンク先
-  while((m = re2.exec(String(html||'')))) 集めた.push(m[1].replace(/&amp;/g,'&'));
+  // 文字の裏に隠れている本当のリンク先。押せるリンク（<a> と <area>）だけを見る。
+  // <link href>（文字の形＝フォントの読み込み）や、<!-- --> のメモ書きの中の住所は、押せないので数えない。
+  var 押せる = String(html||'').replace(/<!--[\s\S]*?-->/g,'');
+  var re2 = /<(?:a|area)\b[^>]*?\shref\s*=\s*["']\s*(https?:\/\/[^"'\s]+)/gi;
+  while((m = re2.exec(押せる))) 集めた.push(m[1].replace(/&amp;/g,'&'));
+  // 配信会社の「押した数を数える住所」の中に本当の行き先が書いてあれば、それも見る（Amazon SES の awstrack.me）
+  集めた.slice().forEach(function(u){
+    var t = u.match(/awstrack\.me\/L0\/([^\/]+)/);
+    if(t){ try{ 集めた.push(decodeURIComponent(t[1])); }catch(e){} }
+  });
   return 集めた;
 }
 
@@ -92,7 +111,7 @@ function メールをしらべる(m){
 
   // ④ 件名と本文の言葉
   var 本文 = String(m.plain||'').slice(0,6000);
-  var 文 = Ayashii.文章をしらべる((m.subject||'')+'\n'+本文);
+  var 文 = Ayashii.文章をしらべる((m.subject||'')+'\n'+決まり文句を外す(本文));
   if(送り主の会社){
     文.forEach(function(x){ x.lv = Math.min(x.lv, 1); });   // 本物の会社のログイン通知やキャンペーンは「知っておくこと」どまり
     add(0, '本物の'+送り主の会社+'のアドレスから届き、なりすまし確認にも通っています', '');
@@ -107,8 +126,21 @@ function メールをしらべる(m){
     見た住所[r.住所] = 1;
     if(r.住所 === 送り主の住所) return;
     よそのリンク++;
-    r.理由.forEach(function(x){
+    var 理由たち = r.理由;
+    // 配信会社の住所：長さ・数字の多さでは疑わない
+    if(配信会社の住所.some(function(d){ return r.住所===d; }))
+      理由たち = 理由たち.filter(function(x){ return !/区切りが多すぎ|記号や数字の羅列/.test(x.what); });
+    // 送り主が本物の会社で、リンクにその会社の名前が入っている（楽天→rakuten-beauty.go.link など）：
+    // 送り主が確かなので、住所の終わりなどの理由は「注意」までにする
+    var 自分の会社 = 送り主の会社 && 理由たち.some(function(x){ return x.what.indexOf(送り主の会社+' を名乗って')===0; });
+    // 送り主のアドレスがなりすまし確認に通っていて（無料メールではない）、リンクの「危険」の理由が
+    // 「会社名が住所に入っている」「誰でも置ける場所」だけのとき：「注意」までにする（SOMPO→ins-saison.dga.jp など）
+    var 確かな送り主 = 送り主.ドメイン && /dmarc=pass/i.test(m.auth||'') && 無料のメール.indexOf(送り主.ドメイン)<0;
+    var 名前だけ = 確かな送り主 && 理由たち.filter(function(x){ return x.lv===3; }).every(function(x){ return /名乗って|誰でもファイルを置ける/.test(x.what); });
+    理由たち.forEach(function(x){
       if(送り主の会社 && x.what.indexOf(送り主の会社+' を名乗って')===0) return;   // 同じ会社グループの別の住所（楽天→楽天の別サイトなど）
+      x = {lv:x.lv, what:x.what, why:x.why};
+      if((自分の会社 || 名前だけ) && x.lv===3) x.lv = 2;
       if(x.lv===3) add(3,'リンク：'+x.what, x.why, u);
       else if(x.lv===2 && !リンクの注意){ リンクの注意 = true; add(2,'リンク：'+x.what, x.why, u); }  // 注意は1つだけ数える
     });
